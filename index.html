@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Для тебя 🌹</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#050208; color:#fff; font-family:Georgia,serif; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; }
+  .vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 25%, rgba(0,0,0,.68) 100%); }
+  .message { position:fixed; left:20px; right:20px; bottom:9vh; text-align:center; opacity:0; transform:translateY(12px); transition:opacity 2s ease, transform 2s ease; text-shadow:0 0 12px #ff5baf, 0 0 28px #d20d70; font-size:clamp(22px,5vw,34px); }
+  .message.show { opacity:1; transform:translateY(0); }
+  .hint { position:fixed; top:5vh; left:0; right:0; text-align:center; color:#f6c6df; opacity:.8; font:12px Arial,sans-serif; letter-spacing:3px; text-transform:uppercase; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="vignette"></div>
+<div class="hint">для тебя · с теплом</div>
+<div id="message" class="message">Ты особенная для меня ♥</div>
+<script>
+(() => {
+ const canvas=document.getElementById('scene'), ctx=canvas.getContext('2d');
+ let w,h,dpr,particles=[],stars=[],start=performance.now();
+ function resize(){
+   dpr=Math.min(devicePixelRatio||1,2); w=innerWidth; h=innerHeight;
+   canvas.width=Math.floor(w*dpr); canvas.height=Math.floor(h*dpr);
+   ctx.setTransform(dpr,0,0,dpr,0,0);
+   buildRose();
+   stars=Array.from({length:Math.floor(w*h/6500)},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,a:Math.random(),s:Math.random()*.018+.004}));
+ }
+ // Build a stylized rose silhouette from many glowing points.
+ function buildRose(){
+   particles=[];
+   const cx=w/2, cy=h*.46, scale=Math.min(w/390,h/650);
+   const count=2600;
+   for(let i=0;i<count;i++){
+     const t=Math.random()*Math.PI*2;
+     const layer=Math.floor(Math.random()*5);
+     const petal=layer*0.55 + Math.random()*0.32;
+     // layered rose petals, using rippled radial lobes
+     const rBase=18+layer*13;
+     const lobes=5+layer;
+     const r=rBase + (42-layer*3)*Math.pow(Math.max(0,Math.sin(lobes*t+layer*.8)),1.6);
+     const x=Math.cos(t)*r + Math.cos(t*2+layer)*petal*12;
+     const y=Math.sin(t)*r*.78 + Math.sin(t*3+layer)*petal*7;
+     const stemT=Math.random();
+     let px=cx+x*scale, py=cy+y*scale;
+     // A few green particles form a delicate stem and leaves.
+     let green=false;
+     if(i>count*.82){
+       const sy=Math.random()*h*.23;
+       px=cx+(Math.random()-.5)*scale*7;
+       py=cy+35*scale+sy;
+       green=true;
+     }
+     particles.push({x:px,y:py,tx:px,ty:py,phase:Math.random()*6.28,sz:Math.random()*1.7+.35,green,delay:Math.random()*1800});
+   }
+   // Add two leaves made from particle clusters.
+   for(let side of [-1,1]){
+     for(let i=0;i<180;i++){
+       const t=Math.random()*Math.PI*2, rr=Math.sqrt(Math.random());
+       const lx=cx+side*rr*42*scale, ly=cy+115*scale+Math.sin(t)*rr*15*scale;
+       particles.push({x:lx,y:ly,tx:lx,ty:ly,phase:Math.random()*6.28,sz:Math.random()*1.5+.3,green:true,delay:Math.random()*1800});
+     }
+   }
+ }
+ function draw(now){
+   ctx.clearRect(0,0,w,h);
+   const elapsed=now-start;
+   for(const s of stars){
+     s.a+=s.s; const alpha=.15+.55*(.5+.5*Math.sin(s.a*3));
+     ctx.fillStyle=`rgba(255,210,239,${alpha})`; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
+   }
+   const progress=Math.min(1,Math.max(0,(elapsed-300)/2600));
+   const pulse=1+Math.sin(now*.0015)*.018;
+   ctx.save(); ctx.translate(w/2,h*.46); ctx.scale(pulse,pulse); ctx.translate(-w/2,-h*.46);
+   for(const p of particles){
+     const appear=Math.max(0,Math.min(1,(elapsed-p.delay)/1900));
+     const twinkle=.55+.45*Math.sin(now*.002+p.phase);
+     const drift=(1-progress)*Math.sin(now*.0008+p.phase)*10;
+     const x=p.tx + (Math.random()-.5)*0; // stable point positions
+     const y=p.ty + drift*(1-progress);
+     const color=p.green
+       ? `rgba(111,220,157,${appear*twinkle*.8})`
+       : `rgba(${255},${105+Math.floor(65*twinkle)},${170+Math.floor(65*twinkle)},${appear*twinkle})`;
+     ctx.shadowBlur=p.green?5:12; ctx.shadowColor=p.green?'#63e99b':'#ff4eaa';
+     ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,p.sz*(.7+appear*.5),0,Math.PI*2); ctx.fill();
+   }
+   ctx.restore(); ctx.shadowBlur=0;
+   if(elapsed>3900) document.getElementById('message').classList.add('show');
+   requestAnimationFrame(draw);
+ }
+ addEventListener('resize',resize); resize(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
